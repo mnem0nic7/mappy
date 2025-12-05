@@ -3,7 +3,7 @@
 Basic usage examples for the Mappy D&D mapping tool.
 """
 
-from mappy import MapGenerator, MapType, MapExporter, GridStyle
+from mappy import MapGenerator, MapType, MapExporter, GridStyle, MapStyle, MapStyler
 from mappy.grid import GridCalculator, calculate_appropriate_grid
 
 
@@ -129,15 +129,134 @@ def example_custom_cell_size():
     print()
 
 
+def example_ai_styling():
+    """Generate a map with AI-powered artistic styling.
+
+    Requires:
+        - huggingface_hub package installed
+        - HF_TOKEN environment variable set (or in .env file)
+    """
+    print("=" * 50)
+    print("Example 6: AI-Powered Styling")
+    print("=" * 50)
+
+    # First, generate a procedural map
+    generator = MapGenerator(seed=42)
+    procedural_map = generator.generate(
+        width=1024,
+        height=768,
+        map_type=MapType.DUNGEON,
+        complexity=0.6,
+    )
+
+    try:
+        # Initialize the styler (requires HF_TOKEN)
+        styler = MapStyler()
+
+        # Apply hand-drawn style
+        print("Applying 'hand_drawn' style...")
+        styled_map = styler.stylize(
+            image=procedural_map,
+            style=MapStyle.HAND_DRAWN,
+            strength=0.7,  # 0.0 = no change, 1.0 = maximum transformation
+        )
+
+        # Export the styled map
+        exporter = MapExporter(output_dir="output")
+        result = exporter.export_both(styled_map, name="example_styled_dungeon")
+
+        print("Styled map generated successfully!")
+        print("Files created:")
+        for f in result['files']:
+            print(f"  - {f['path']}")
+
+    except ImportError:
+        print("huggingface_hub not installed. Skipping AI styling example.")
+        print("Install with: pip install huggingface_hub")
+    except ValueError as e:
+        print(f"HF_TOKEN not configured: {e}")
+        print("Set HF_TOKEN in your environment or .env file.")
+    except Exception as e:
+        print(f"Error during styling: {e}")
+
+    print()
+
+
+def example_ai_styling_custom_prompt():
+    """Generate a map with custom AI styling prompt.
+
+    Demonstrates how to add custom details to the style prompt.
+    """
+    print("=" * 50)
+    print("Example 7: Custom Style Prompt")
+    print("=" * 50)
+
+    generator = MapGenerator(seed=99)
+    procedural_map = generator.generate(
+        width=1024,
+        height=768,
+        map_type=MapType.CAVE,
+        complexity=0.5,
+    )
+
+    try:
+        styler = MapStyler()
+
+        # Use dark fantasy style with custom additions
+        print("Applying 'dark_fantasy' style with custom prompt...")
+        styled_map = styler.stylize(
+            image=procedural_map,
+            style=MapStyle.DARK_FANTASY,
+            strength=0.75,
+            custom_prompt="glowing crystals, bioluminescent mushrooms, eerie mist",
+        )
+
+        exporter = MapExporter(output_dir="output")
+        result = exporter.export_both(styled_map, name="example_custom_styled_cave")
+
+        print("Custom styled map generated!")
+        for f in result['files']:
+            print(f"  - {f['path']}")
+
+    except ImportError:
+        print("huggingface_hub not installed. Skipping example.")
+    except ValueError as e:
+        print(f"HF_TOKEN not configured: {e}")
+    except Exception as e:
+        print(f"Error during styling: {e}")
+
+    print()
+
+
+def example_list_styles():
+    """List all available AI art styles."""
+    print("=" * 50)
+    print("Example 8: Available AI Styles")
+    print("=" * 50)
+
+    print("\nAvailable styles for AI-powered map generation:\n")
+    for style in MapStyle:
+        print(f"  - {style.value}")
+
+    print("\nUse these with MapStyler.stylize() or the --style CLI option.")
+    print()
+
+
 def main():
     """Run all examples."""
     print("\nMappy D&D Mapping Tool - Examples\n")
 
+    # Basic procedural generation examples
     example_generate_dungeon()
     example_generate_cave()
     example_multiple_grid_styles()
     example_grid_calculation()
     example_custom_cell_size()
+
+    # AI styling examples (require HF_TOKEN)
+    example_list_styles()
+    example_ai_styling()
+    example_ai_styling_custom_prompt()
 
     print("All examples completed! Check the 'output' directory for generated maps.")
 

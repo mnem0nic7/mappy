@@ -8,6 +8,7 @@ from pathlib import Path
 from .generator import MapGenerator, MapType
 from .grid import GridCalculator, GridStyle
 from .exporter import MapExporter
+from .styler import MapStyle, MapStyler, list_styles, HAS_HF
 
 
 @click.group()
@@ -95,6 +96,27 @@ def main():
     is_flag=True,
     help="Only export the grid version",
 )
+@click.option(
+    "--style",
+    type=click.Choice([
+        "hand_drawn", "realistic", "watercolor", "pixel_art",
+        "dark_fantasy", "ancient_parchment", "comic_book", "oil_painting"
+    ]),
+    default=None,
+    help="AI art style to apply (requires HF_TOKEN)",
+)
+@click.option(
+    "--style-strength",
+    default=0.7,
+    type=float,
+    help="Style transformation strength 0.0-1.0 (default: 0.7)",
+)
+@click.option(
+    "--custom-prompt",
+    default=None,
+    type=str,
+    help="Additional prompt to customize the style",
+)
 def generate(
     width,
     height,
@@ -109,11 +131,15 @@ def generate(
     grid_opacity,
     no_grid,
     grid_only,
+    style,
+    style_strength,
+    custom_prompt,
 ):
     """
     Generate a new D&D battle map.
 
     Creates both grid and no-grid versions by default.
+    Use --style to apply AI-powered artistic styling.
 
     Examples:
 
@@ -122,6 +148,10 @@ def generate(
         mappy generate -t cave -w 2000 -h 1500 --name my_cave
 
         mappy generate --type terrain --seed 42 --complexity 0.8
+
+        mappy generate --type dungeon --style hand_drawn
+
+        mappy generate -t cave --style dark_fantasy --style-strength 0.8
     """
     click.echo(f"Generating {map_type} map ({width}x{height})...")
 
@@ -142,6 +172,33 @@ def generate(
         map_type=mt,
         complexity=complexity,
     )
+
+    # Apply AI styling if requested
+    if style:
+        if not HAS_HF:
+            click.echo("Error: huggingface_hub is required for AI styling.", err=True)
+            click.echo("Install with: pip install huggingface_hub", err=True)
+            raise click.Abort()
+
+        click.echo(f"Applying '{style}' style using AI...")
+        try:
+            styler = MapStyler()
+            style_enum = MapStyle(style)
+            image = styler.stylize(
+                image=image,
+                style=style_enum,
+                strength=style_strength,
+                custom_prompt=custom_prompt,
+                map_type=map_type,
+            )
+            click.echo("Style applied successfully!")
+        except ValueError as e:
+            click.echo(f"Error: {e}", err=True)
+            click.echo("Make sure HF_TOKEN is set in your environment or .env file.", err=True)
+            raise click.Abort()
+        except Exception as e:
+            click.echo(f"Error applying style: {e}", err=True)
+            raise click.Abort()
 
     # Convert grid style
     style_map = {
@@ -401,6 +458,35 @@ def suggest_size(cols, rows, cell_size):
     click.echo(f"  Height: {height}px")
     click.echo(f"\nD&D Scale:")
     click.echo(f"  Map represents: {cols*5}ft x {rows*5}ft")
+
+
+@main.command()
+def styles():
+    """
+    List available AI art styles for map generation.
+
+    Shows all styles that can be used with the --style option.
+
+    Examples:
+
+        mappy styles
+    """
+    click.echo("\nAvailable AI Art Styles:")
+    click.echo("=" * 50)
+
+    if not HAS_HF:
+        click.echo("\nNote: huggingface_hub is not installed.")
+        click.echo("Install with: pip install huggingface_hub")
+        click.echo("Also set HF_TOKEN in your environment or .env file.\n")
+
+    style_info = list_styles()
+    for style_name, description in style_info.items():
+        click.echo(f"\n  {style_name}")
+        click.echo(f"    {description[:70]}...")
+
+    click.echo("\n" + "=" * 50)
+    click.echo("\nUsage: mappy generate --style <style_name>")
+    click.echo("Example: mappy generate --type dungeon --style hand_drawn\n")
 
 
 if __name__ == "__main__":

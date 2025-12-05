@@ -30,10 +30,23 @@ env/
 # IDE
 .idea/
 .vscode/
+*.swp
+*.swo
 
 # Local tooling metadata
 .claude/
 *.Zone.Identifier
+
+# Environment files
+.env
+.env.local
+.env.development
+.env.production
+
+# Output directory (generated maps)
+output/
+test_output.png
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
