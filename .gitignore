@@ -30,12 +30,10 @@ env/
 # IDE
 .idea/
 .vscode/
-*.swp
-*.swo
 
-# Output directory (generated maps)
-output/
-
+# Local tooling metadata
+.claude/
+*.Zone.Identifier
 # Jupyter Notebook
 .ipynb_checkpoints
 
@@ -48,7 +46,10 @@ output/
 # OS
 .DS_Store
 Thumbs.db
+<<<<<<< HEAD
 
 # Local tooling metadata
 .claude/
 *.Zone.Identifier
+=======
+>>>>>>> origin/main
